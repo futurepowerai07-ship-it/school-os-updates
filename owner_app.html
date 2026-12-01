@@ -113,9 +113,10 @@
 </div>
 
 <script>
-  const DB_URL = 'https://school-os-sync-default-rtdb.firebaseio.com';
-  const STORAGE_MOB_KEY = 'school_os_owner_viewer_mobile';
+ const STORAGE_MOB_KEY = 'school_os_owner_viewer_mobile';
+  const STORAGE_DB_KEY = 'school_os_owner_viewer_db';
   let activeMobile = '';
+  let activeDbUrl = '';
   let lastKnownFeedCount = -1;
   let swReg = null;
 
@@ -263,10 +264,18 @@
     ensureServiceWorker();
     const params = new URLSearchParams(window.location.search);
     const urlMob = cleanMobile(params.get('mobile'));
+    const rawDbParam = params.get('db');
+    let decodedDb = '';
+    if (rawDbParam) {
+      try { decodedDb = atob(decodeURIComponent(rawDbParam)).replace(/\/+$/, ''); } catch (e) {}
+    }
+    const savedDb = localStorage.getItem(STORAGE_DB_KEY) || '';
+    activeDbUrl = decodedDb || savedDb;
+    if (activeDbUrl) localStorage.setItem(STORAGE_DB_KEY, activeDbUrl);
     const savedMob = cleanMobile(localStorage.getItem(STORAGE_MOB_KEY));
 
     activeMobile = urlMob || savedMob;
-    if (activeMobile) {
+    if (activeMobile && activeDbUrl) {
       localStorage.setItem(STORAGE_MOB_KEY, activeMobile);
       document.getElementById('loginView').style.display = 'none';
       document.getElementById('dashboardView').style.display = 'block';
@@ -298,20 +307,21 @@
 
   function changeOwnerMobile() {
     localStorage.removeItem(STORAGE_MOB_KEY);
+    localStorage.removeItem(STORAGE_DB_KEY);
     window.history.replaceState({}, '', window.location.pathname);
     lastKnownFeedCount = -1;
     initOwnerViewer();
   }
 
   async function fetchLiveOwnerData() {
-    if (!activeMobile) return;
+    if (!activeMobile || !activeDbUrl) return;
     const selectedDate = document.getElementById('datePickerInp').value || getTodayIso();
 
     try {
       const [profRes, sumRes, feedRes] = await Promise.all([
-        fetch(`${DB_URL}/owner_live_alerts/${activeMobile}/profile.json`),
-        fetch(`${DB_URL}/owner_live_alerts/${activeMobile}/today/${selectedDate}.json`),
-        fetch(`${DB_URL}/owner_live_alerts/${activeMobile}/feed.json`)
+        fetch(`${activeDbUrl}/owner_live_alerts/${activeMobile}/profile.json`),
+        fetch(`${activeDbUrl}/owner_live_alerts/${activeMobile}/today/${selectedDate}.json`),
+        fetch(`${activeDbUrl}/owner_live_alerts/${activeMobile}/feed.json`)
       ]);
 
       const prof = profRes.ok ? await profRes.json() : null;
