@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ऑनलाइन छात्र प्रवेश फॉर्म — School OS Pro</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 14px; }
+    .container { max-width: 780px; margin: 0 auto; background: #ffffff; border-radius: 16px; box-shadow: 0 12px 35px rgba(15,23,42,0.1); overflow: hidden; border: 1.5px solid #cbd5e1; }
+    .header { background: linear-gradient(135deg, #0f172a, #0284c7); color: #ffffff; padding: 20px 22px; text-align: center; }
+    .header h1 { margin: 0 0 4px; font-size: 22px; font-weight: 900; }
+    .header p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .mode-pill { display: inline-block; margin-top: 8px; background: rgba(255,255,255,0.18); padding: 4px 12px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+    form { padding: 18px 20px 26px; }
+    .sec { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+    .sec-title { font-size: 15px; font-weight: 900; color: #0369a1; margin: 0 0 12px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 11px; }
+    .field { display: flex; flex-direction: column; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .req { color: #dc2626; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13.5px; background: #ffffff; color: #0f172a; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #0284c7; }
+    .doc-card { background: #ffffff; border: 1.5px dashed #94a3b8; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .doc-card.uploaded { border-style: solid; border-color: #16a34a; background: #f0fdf4; }
+    .doc-preview { width: 100%; max-height: 110px; object-fit: contain; border-radius: 6px; display: none; border: 1px solid #e2e8f0; background: #f8fafc; }
+    .doc-status { font-size: 11px; font-weight: 700; color: #475569; }
+    .submit-btn { width: 100%; background: #16a34a; color: white; border: none; padding: 13px 18px; border-radius: 10px; font-size: 16px; font-weight: 900; cursor: pointer; margin-top: 6px; }
+    .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .alert { padding: 11px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; margin-bottom: 14px; display: none; }
+    .alert.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; display: block; }
+    .alert.ok { background: #f0fdf4; border: 1px solid #86efac; color: #15803d; display: block; }
+    .receipt-box { text-align: center; padding: 28px 18px; display: none; }
+    .receipt-id { display: inline-block; background: #e0f2fe; color: #0369a1; font-family: monospace; font-size: 20px; font-weight: 900; padding: 8px 18px; border-radius: 8px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 id="schoolTitleHeading">छात्र प्रवेश फॉर्म (Student Admission Form)</h1>
+      <p>कृपया सभी जानकारी सही भरें और आवश्यक दस्तावेज़ों की साफ फोटो अपलोड करें</p>
+      <div id="modeBadge" class="mode-pill">⏳ कनेक्शन जाँचा जा रहा है...</div>
+    </div>
+
+    <div id="configErrorBox" class="alert" style="margin:16px;"></div>
+
+    <form id="admissionForm" onsubmit="submitAdmissionForm(event)">
+      <!-- 1. छात्र की सामान्य व शैक्षणिक जानकारी -->
+      <div class="sec">
+        <div class="sec-title">1. छात्र की सामान्य व शैक्षणिक जानकारी</div>
+        <div class="grid">
+          <div class="field">
+            <label>छात्र का पूरा नाम (अंग्रेजी में) <span class="req">*</span></label>
+            <input type="text" id="studentName" required placeholder="उदा. Aarav Sharma" />
+          </div>
+          <div class="field">
+            <label>छात्र का नाम (हिंदी में — वैकल्पिक)</label>
+            <input type="text" id="studentNameHi" placeholder="उदा. आरव शर्मा" />
+          </div>
+          <div class="field">
+            <label>जन्मतिथि (Date of Birth) <span class="req">*</span></label>
+            <input type="date" id="dob" required />
+          </div>
+          <div class="field">
+            <label>लिंग (Gender) <span class="req">*</span></label>
+            <select id="gender" required>
+              <option value="">चुनें...</option>
+              <option value="Male">बालक (Male)</option>
+              <option value="Female">बालिका (Female)</option>
+              <option value="Other">अन्य (Other)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>श्रेणी (Category) <span class="req">*</span></label>
+            <select id="category" required>
+              <option value="General">सामान्य (General)</option>
+              <option value="OBC">अन्य पिछड़ा वर्ग (OBC)</option>
+              <option value="SC">अनुसूचित जाति (SC)</option>
+              <option value="ST">अनुसूचित जनजाति (ST)</option>
+              <option value="EWS">आर्थिक रूप से कमजोर (EWS)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>धर्म (Religion)</label>
+            <input type="text" id="religion" placeholder="उदा. Hindu / Muslim / Jain / Sikh" />
+          </div>
+          <div class="field">
+            <label>रक्त समूह (Blood Group)</label>
+            <select id="bloodGroup">
+              <option value="">ज्ञात नहीं</option>
+              <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+              <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>प्रवेश कक्षा (Admission Class) <span class="req">*</span></label>
+            <select id="admissionClass" required>
+              <option value="">कक्षा चुनें...</option>
+              <option>Nursery</option><option>LKG</option><option>UKG</option>
+              <option>Class 1</option><option>Class 2</option><option>Class 3</option>
+              <option>Class 4</option><option>Class 5</option><option>Class 6</option>
+              <option>Class 7</option><option>Class 8</option><option>Class 9</option>
+              <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>माध्यम (Medium)</label>
+            <select id="medium">
+              <option value="Hindi">हिंदी माध्यम (Hindi)</option>
+              <option value="English">अंग्रेजी माध्यम (English)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>पिछले विद्यालय का नाम</label>
+            <input type="text" id="prevSchool" placeholder="पिछले स्कूल का नाम (यदि हो)" />
+          </div>
+          <div class="field">
+            <label>पिछली कक्षा व प्रतिशत (%)</label>
+            <input type="text" id="prevPercent" placeholder="उदा. Class 8 - 84%" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. अभिभावक व पता विवरण -->
+      <div class="sec">
+        <div class="sec-title">2. अभिभावक एवं पते की जानकारी</div>
+        <div class="grid">
+          <div class="field">
+            <label>पिता का नाम <span class="req">*</span></label>
+            <input type="text" id="fatherName" required placeholder="पिता का पूरा नाम" />
+          </div>
+          <div class="field">
+            <label>माता का नाम <span class="req">*</span></label>
+            <input type="text" id="motherName" required placeholder="माता का पूरा नाम" />
+          </div>
+          <div class="field">
+            <label>अभिभावक का व्यवसाय</label>
+            <input type="text" id="guardianOccupation" placeholder="कृषि / व्यापार / नौकरी" />
+          </div>
+          <div class="field">
+            <label>परिवार की वार्षिक आय (₹)</label>
+            <input type="number" id="annualIncome" placeholder="उदा. 120000" />
+          </div>
+          <div class="field">
+            <label>प्राथमिक मोबाइल नंबर <span class="req">*</span></label>
+            <input type="tel" id="mobile" required pattern="[0-9]{10}" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" />
+          </div>
+          <div class="field">
+            <label>WhatsApp नंबर</label>
+            <input type="tel" id="whatsapp" pattern="[0-9]{10}" maxlength="10" placeholder="10 अंकों का WhatsApp नंबर" />
+          </div>
+          <div class="field">
+            <label>ईमेल (वैकल्पिक)</label>
+            <input type="email" id="email" placeholder="example@gmail.com" />
+          </div>
+          <div class="field">
+            <label>ग्राम / शहर व जिला <span class="req">*</span></label>
+            <input type="text" id="cityDistrict" required placeholder="उदा. मकरोनिया, सागर" />
+          </div>
+          <div class="field">
+            <label>राज्य व पिन कोड</label>
+            <input type="text" id="statePin" placeholder="उदा. मध्य प्रदेश - 470004" />
+          </div>
+          <div class="field full">
+            <label>पूर्ण वर्तमान व स्थायी पता <span class="req">*</span></label>
+            <textarea id="address" rows="2" required placeholder="मकान नंबर, वार्ड/मोहल्ला, पोस्ट, तहसील"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. गवर्नमेंट और एकेडमिक आईडी -->
+      <div class="sec">
+        <div class="sec-title">3. गवर्नमेंट एवं एकेडमिक आईडी विवरण</div>
+        <div class="grid">
+          <div class="field">
+            <label>छात्र की समग्र आईडी (Member ID — 9 अंक) <span class="req">*</span></label>
+            <input type="text" id="samagraId" required maxlength="9" placeholder="9 अंकों की छात्र समग्र आईडी" />
+          </div>
+          <div class="field">
+            <label>परिवार की समग्र आईडी (Family ID — 8 अंक) <span class="req">*</span></label>
+            <input type="text" id="familySamagraId" required maxlength="8" placeholder="8 अंकों की परिवार समग्र आईडी" />
+          </div>
+          <div class="field">
+            <label>अपार आईडी (APAAR ID — 12 अंक)</label>
+            <input type="text" id="apaarId" maxlength="12" placeholder="12 अंकों की APAAR ID (यदि बनी हो)" />
+          </div>
+          <div class="field">
+            <label>PEN नंबर (UDISE+ Permanent Education No.)</label>
+            <input type="text" id="penNumber" maxlength="14" placeholder="UDISE PEN नंबर (यदि उपलब्ध हो)" />
+          </div>
+          <div class="field">
+            <label>आधार कार्ड संख्या (12 अंक) <span class="req">*</span></label>
+            <input type="text" id="aadhaarNumber" required maxlength="12" pattern="[0-9]{12}" placeholder="12 अंकों की आधार संख्या दर्ज करें" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. छात्रवृत्ति हेतु बैंक विवरण -->
+      <div class="sec">
+        <div class="sec-title">4. छात्रवृत्ति हेतु बैंक खाता विवरण (Scholarship Bank Details)</div>
+        <div class="grid">
+          <div class="field">
+            <label>खाताधारक का नाम (बैंक पासबुक अनुसार)</label>
+            <input type="text" id="bankHolderName" placeholder="छात्र / अभिभावक का नाम" />
+          </div>
+          <div class="field">
+            <label>बैंक का नाम</label>
+            <input type="text" id="bankName" placeholder="उदा. State Bank of India" />
+          </div>
+          <div class="field">
+            <label>बैंक खाता संख्या (Account Number)</label>
+            <input type="text" id="bankAccountNo" placeholder="खाता संख्या दर्ज करें" />
+          </div>
+          <div class="field">
+            <label>खाता संख्या की पुष्टि (Re-enter Account No.)</label>
+            <input type="text" id="bankAccountNoConfirm" placeholder="खाता संख्या दोबारा दर्ज करें" />
+          </div>
+          <div class="field">
+            <label>IFSC कोड</label>
+            <input type="text" id="bankIfsc" style="text-transform:uppercase;" maxlength="11" placeholder="11 अक्षरों का IFSC कोड" />
+          </div>
+          <div class="field">
+            <label>बैंक शाखा (Branch Name)</label>
+            <input type="text" id="bankBranch" placeholder="शाखा का नाम" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. आवश्यक डॉक्यूमेंट्स अपलोड -->
+      <div class="sec">
+        <div class="sec-title">5. आवश्यक डॉक्यूमेंट्स अपलोड करें (सीधे कैमरा या गैलरी से)</div>
+        <div class="grid">
+          <div class="doc-card" id="card_photo">
+            <label>📸 छात्र का पासपोर्ट साइज फोटो <span class="req">*</span></label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'photo', 340, 0.75)" />
+            <img id="prev_photo" class="doc-preview" alt="Photo Preview" />
+            <div id="st_photo" class="doc-status">अभी अपलोड नहीं</div>
+          </div>
+
+          <div class="doc-card" id="card_aadhaar_front">
+            <label>🪪 आधार कार्ड (आगे की तरफ — Front) <span class="req">*</span></label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'aadhaar_front', 950, 0.65)" />
+            <img id="prev_aadhaar_front" class="doc-preview" alt="Aadhaar Front" />
+            <div id="st_aadhaar_front" class="doc-status">अभी अपलोड नहीं</div>
+          </div>
+
+          <div class="doc-card" id="card_aadhaar_back">
+            <label>🪪 आधार कार्ड (पीछे की तरफ — Back)</label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'aadhaar_back', 950, 0.65)" />
+            <img id="prev_aadhaar_back" class="doc-preview" alt="Aadhaar Back" />
+            <div id="st_aadhaar_back" class="doc-status">वैकल्पिक / अपलोड करें</div>
+          </div>
+
+          <div class="doc-card" id="card_bank_passbook">
+            <label>🏦 बैंक पासबुक (प्रथम पृष्ठ)</label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'bank_passbook', 950, 0.65)" />
+            <img id="prev_bank_passbook" class="doc-preview" alt="Bank Passbook" />
+            <div id="st_bank_passbook" class="doc-status">छात्रवृत्ति हेतु अपलोड करें</div>
+          </div>
+
+          <div class="doc-card" id="card_samagra_doc">
+            <label>📄 समग्र आईडी दस्तावेज़</label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'samagra_doc', 950, 0.65)" />
+            <img id="prev_samagra_doc" class="doc-preview" alt="Samagra ID" />
+            <div id="st_samagra_doc" class="doc-status">अभी अपलोड नहीं</div>
+          </div>
+
+          <div class="doc-card" id="card_birth_cert">
+            <label>🎂 जन्म प्रमाण-पत्र (Birth Certificate)</label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'birth_cert', 950, 0.65)" />
+            <img id="prev_birth_cert" class="doc-preview" alt="Birth Cert" />
+            <div id="st_birth_cert" class="doc-status">वैकल्पिक / अपलोड करें</div>
+          </div>
+
+          <div class="doc-card" id="card_marksheet_tc">
+            <label>📜 पिछली मार्कशीट / TC (स्थानांतरण प्रमाण-पत्र)</label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'marksheet_tc', 950, 0.65)" />
+            <img id="prev_marksheet_tc" class="doc-preview" alt="Marksheet/TC" />
+            <div id="st_marksheet_tc" class="doc-status">वैकल्पिक / अपलोड करें</div>
+          </div>
+
+          <div class="doc-card" id="card_caste_income_cert">
+            <label>📑 जाति / निवास / आय प्रमाण-पत्र</label>
+            <input type="file" accept="image/*" onchange="handleDocFile(this, 'caste_income_cert', 950, 0.65)" />
+            <img id="prev_caste_income_cert" class="doc-preview" alt="Certificate" />
+            <div id="st_caste_income_cert" class="doc-status">छात्रवृत्ति हेतु (वैकल्पिक)</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="formStatusMsg" class="alert"></div>
+      <button type="submit" id="submitFormBtn" class="submit-btn">✅ एडमिशन फॉर्म व डॉक्यूमेंट्स सेव व सबमिट करें</button>
+    </form>
+
+    <div id="receiptBox" class="receipt-box">
+      <div style="font-size:48px;">🎉</div>
+      <h2 style="margin:6px 0; color:#15803d;">आपका एडमिशन फॉर्म सफलतापूर्वक स्कूल को भेज दिया गया है!</h2>
+      <p style="font-size:13.5px; color:#475569;">कृपया इस आवेदन संख्या का स्क्रीनशॉट लेकर सुरक्षित रखें:</p>
+      <div id="receiptAppId" class="receipt-id">APP-0000</div>
+      <div id="receiptSummary" style="font-size:13px; color:#334155; margin-bottom:16px;"></div>
+      <button type="button" onclick="location.reload()" style="background:#0284c7; color:white; border:none; padding:10px 20px; border-radius:8px; font-weight:800; cursor:pointer;">➕ नया फॉर्म भरें</button>
+    </div>
+  </div>
+
+  <script>
+    const uploadedDocs = {};
+    let formCfg = { mode: '', fb: '', sid: '', school: 'School Admission Portal' };
+
+    function decodeLinkConfig() {
+      const qs = new URLSearchParams(location.search);
+      // 1. कैंपस Wi-Fi (LAN) मोड जाँचें
+      if (qs.get('mode') === 'lan' || location.pathname.includes('/admission')) {
+        if (qs.get('sid')) {
+          formCfg = {
+            mode: 'lan',
+            fb: '',
+            sid: qs.get('sid').toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+            school: qs.get('school') || 'School Campus Admission'
+          };
+          return true;
+        }
+      }
+
+      // 2. ऑनलाइन (BYO Firebase) हैश कॉन्फ़िग जाँचें
+      if (location.hash && location.hash.length > 2) {
+        try {
+          const b64 = decodeURIComponent(location.hash.slice(1));
+          const jsonStr = decodeURIComponent(escape(atob(b64)));
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && parsed.fb && parsed.sid) {
+            formCfg = {
+              mode: 'cloud',
+              fb: String(parsed.fb).replace(/\/+$/, ''),
+              sid: String(parsed.sid).toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+              school: parsed.sn || 'School Online Admission'
+            };
+            return true;
+          }
+        } catch (e) {}
+      }
+      return false;
+    }
+
+    (function initFormPage() {
+      const ok = decodeLinkConfig();
+      const titleEl = document.getElementById('schoolTitleHeading');
+      const badgeEl = document.getElementById('modeBadge');
+      const errEl = document.getElementById('configErrorBox');
+
+      if (!ok) {
+        badgeEl.innerText = '❌ अमान्य एडमिशन लिंक';
+        errEl.className = 'alert err';
+        errEl.innerText = 'यह एडमिशन लिंक अधूरा या अमान्य है। कृपया स्कूल कार्यालय से नया आधिकारिक एडमिशन लिंक या QR कोड प्राप्त करें।';
+        document.getElementById('admissionForm').style.display = 'none';
+        return;
+      }
+
+      titleEl.innerText = `${formCfg.school} — छात्र प्रवेश फॉर्म`;
+      badgeEl.innerText = formCfg.mode === 'lan'
+        ? '📡 कैंपस Wi-Fi डायरेक्ट लिंक (ऑफलाइन व सुरक्षित)'
+        : '🌐 आधिकारिक ऑनलाइन प्रवेश लिंक (सीधे स्कूल के निजी डेटाबेस से जुड़ा)';
+    })();
+
+    function handleDocFile(input, key, maxDim, quality) {
+      const file = input.files && input.files[0];
+      const stEl = document.getElementById('st_' + key);
+      const prevEl = document.getElementById('prev_' + key);
+      const cardEl = document.getElementById('card_' + key);
+
+      if (!file) {
+        delete uploadedDocs[key];
+        prevEl.style.display = 'none';
+        cardEl.classList.remove('uploaded');
+        stEl.innerText = 'हटा दिया गया';
+        return;
+      }
+
+      stEl.innerText = '⏳ इमेज तैयार की जा रही है...';
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          uploadedDocs[key] = dataUrl;
+          prevEl.src = dataUrl;
+          prevEl.style.display = 'block';
+          cardEl.classList.add('uploaded');
+          const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+          stEl.innerText = `✅ तैयार (${kb} KB)`;
+        };
+        img.onerror = function () {
+          stEl.innerText = '❌ कृपया केवल फोटो (JPG/PNG) चुनें';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitAdmissionForm(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('formStatusMsg');
+      const btn = document.getElementById('submitFormBtn');
+
+      const acc1 = document.getElementById('bankAccountNo').value.trim();
+      const acc2 = document.getElementById('bankAccountNoConfirm').value.trim();
+      if (acc1 && acc1 !== acc2) {
+        msgEl.className = 'alert err';
+        msgEl.innerText = '⚠️ दोनों बैंक खाता संख्या आपस में मेल नहीं खा रही हैं। कृपया जाँचें।';
+        return;
+      }
+      if (!uploadedDocs.photo) {
+        msgEl.className = 'alert err';
+        msgEl.innerText = '⚠️ कृपया छात्र का पासपोर्ट साइज फोटो अवश्य अपलोड करें।';
+        return;
+      }
+      if (!uploadedDocs.aadhaar_front) {
+        msgEl.className = 'alert err';
+        msgEl.innerText = '⚠️ कृपया आधार कार्ड (आगे की तरफ) अवश्य अपलोड करें।';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = '⏳ आपका फॉर्म और डॉक्यूमेंट्स सुरक्षित भेजे जा रहे हैं...';
+      msgEl.style.display = 'none';
+
+      const appId = 'APP-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900);
+      const payload = {
+        appId,
+        source: formCfg.mode === 'lan' ? 'CAMPUS_WIFI' : 'ONLINE_LINK',
+        submittedAt: Date.now(),
+        student: {
+          name: document.getElementById('studentName').value.trim(),
+          nameHi: document.getElementById('studentNameHi').value.trim(),
+          dob: document.getElementById('dob').value,
+          gender: document.getElementById('gender').value,
+          category: document.getElementById('category').value,
+          religion: document.getElementById('religion').value.trim(),
+          bloodGroup: document.getElementById('bloodGroup').value,
+          admissionClass: document.getElementById('admissionClass').value,
+          medium: document.getElementById('medium').value,
+          prevSchool: document.getElementById('prevSchool').value.trim(),
+          prevPercent: document.getElementById('prevPercent').value.trim()
+        },
+        parents: {
+          fatherName: document.getElementById('fatherName').value.trim(),
+          motherName: document.getElementById('motherName').value.trim(),
+          occupation: document.getElementById('guardianOccupation').value.trim(),
+          annualIncome: document.getElementById('annualIncome').value.trim(),
+          mobile: document.getElementById('mobile').value.trim(),
+          whatsapp: document.getElementById('whatsapp').value.trim() || document.getElementById('mobile').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          cityDistrict: document.getElementById('cityDistrict').value.trim(),
+          statePin: document.getElementById('statePin').value.trim(),
+          address: document.getElementById('address').value.trim()
+        },
+        govtIds: {
+          samagraId: document.getElementById('samagraId').value.trim(),
+          familySamagraId: document.getElementById('familySamagraId').value.trim(),
+          apaarId: document.getElementById('apaarId').value.trim(),
+          penNumber: document.getElementById('penNumber').value.trim(),
+          aadhaarNumber: document.getElementById('aadhaarNumber').value.trim()
+        },
+        bank: {
+          holderName: document.getElementById('bankHolderName').value.trim(),
+          bankName: document.getElementById('bankName').value.trim(),
+          accountNo: acc1,
+          ifsc: document.getElementById('bankIfsc').value.trim().toUpperCase(),
+          branch: document.getElementById('bankBranch').value.trim()
+        },
+        documents: uploadedDocs
+      };
+
+      try {
+        let res;
+        if (formCfg.mode === 'lan') {
+          res = await fetch(`${location.origin}/api/admission/${encodeURIComponent(formCfg.sid)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } else {
+          const targetUrl = `${formCfg.fb}/admission_inbox/${encodeURIComponent(formCfg.sid)}/${encodeURIComponent(appId)}.json`;
+          res = await fetch(targetUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        document.getElementById('admissionForm').style.display = 'none';
+        document.getElementById('receiptBox').style.display = 'block';
+        document.getElementById('receiptAppId').innerText = appId;
+        document.getElementById('receiptSummary').innerHTML =
+          `<b>छात्र:</b> ${payload.student.name} &nbsp;|&nbsp; <b>कक्षा:</b> ${payload.student.admissionClass} &nbsp;|&nbsp; <b>पिता:</b> ${payload.parents.fatherName}`;
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerText = '✅ एडमिशन फॉर्म व डॉक्यूमेंट्स सेव व सबमिट करें';
+        msgEl.className = 'alert err';
+        msgEl.innerText = `❌ फॉर्म सबमिट नहीं हो सका (${err.message})। कृपया इंटरनेट/Wi-Fi कनेक्शन जाँचकर दोबारा प्रयास करें।`;
+      }
+    }
+  </script>
+</body>
+</html>
