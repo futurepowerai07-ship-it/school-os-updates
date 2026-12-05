@@ -38,10 +38,11 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1 id="schoolTitleHeading">छात्र प्रवेश फॉर्म (Student Admission Form)</h1>
-      <p>कृपया सभी जानकारी सही भरें और आवश्यक दस्तावेज़ों की साफ फोटो अपलोड करें</p>
-      <div id="modeBadge" class="mode-pill">⏳ कनेक्शन जाँचा जा रहा है...</div>
-    </div>
+  <h1 id="schoolTitleHeading">School Name</h1>
+  <div style="font-size:16px; font-weight:800; margin:4px 0 6px; letter-spacing:0.5px;">Admission Forms</div>
+  <p>कृपया सभी जानकारी सही भरें और आवश्यक दस्तावेज़ों की साफ फोटो अपलोड करें</p>
+  <div id="modeBadge" class="mode-pill">⏳ कनेक्शन जाँचा जा रहा है...</div>
+</div>
 
     <div id="configErrorBox" class="alert" style="margin:16px;"></div>
 
@@ -356,10 +357,10 @@
         return;
       }
 
-      titleEl.innerText = `${formCfg.school} — छात्र प्रवेश फॉर्म`;
-      badgeEl.innerText = formCfg.mode === 'lan'
-        ? '📡 कैंपस Wi-Fi डायरेक्ट लिंक (ऑफलाइन व सुरक्षित)'
-        : '🌐 आधिकारिक ऑनलाइन प्रवेश लिंक (सीधे स्कूल के निजी डेटाबेस से जुड़ा)';
+      titleEl.innerText = formCfg.school;
+badgeEl.innerText = formCfg.mode === 'lan'
+  ? '📡 कैंपस Wi-Fi डायरेक्ट लिंक'
+  : '🌐 आधिकारिक ऑनलाइन प्रवेश लिंक';
     })();
 
     function handleDocFile(input, key, maxDim, quality) {
