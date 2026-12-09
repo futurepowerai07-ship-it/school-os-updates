@@ -39,12 +39,46 @@
     .receipt-box { text-align: center; padding: 28px 18px; display: none; }
     .receipt-id { display: inline-block; background: #e0f2fe; color: #0369a1; font-family: monospace; font-size: 20px; font-weight: 900; padding: 8px 18px; border-radius: 8px; margin: 10px 0; }
   </style>
+<style id="schoolLogoSideFix">
+  .header { text-align: center !important; }
+  .header-top {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 16px !important;
+    margin: 0 auto 8px !important;
+    max-width: 100% !important;
+    text-align: left !important;
+  }
+  .school-logo {
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    flex-shrink: 0 !important;
+    object-fit: contain !important;
+    border-radius: 50% !important;
+    background: #ffffff !important;
+    padding: 4px !important;
+    border: 2.5px solid rgba(255,255,255,0.95) !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28) !important;
+  }
+  .header-text { text-align: left !important; min-width: 0 !important; }
+  .header-text h1 { margin: 0 0 4px !important; line-height: 1.2 !important; }
+  .school-codes { justify-content: flex-start !important; }
+  .form-subtitle { font-size: 17px !important; font-weight: 900 !important; color: #fde047 !important; margin: 6px 0 4px !important; }
+  @media (max-width: 540px) {
+    .header-top { gap: 10px !important; }
+    .school-logo { width: 60px !important; height: 60px !important; min-width: 60px !important; }
+  }
+</style>
 </head>
 <body>
   <div class="container">
    <div class="header">
       <div class="header-top">
-        <img id="schoolLogoImg" class="school-logo" alt="School Logo" onerror="this.style.display='none'" />
+        <img id="schoolLogoImg" class="school-logo" alt="School Logo" style="display:none;" onerror="this.style.display='none'" />
         <div class="header-text">
           <h1 id="schoolTitleHeading">School Name</h1>
           <div id="schoolAddressLine" class="school-address"></div>
@@ -402,7 +436,7 @@
         codesEl.style.display = (diseVal || scVal) ? 'flex' : 'none';
       }
 
-      if (logoEl && logoVal && (logoVal.startsWith('data:image/') || logoVal.startsWith('http'))) {
+      if (logoEl && logoVal && (logoVal.startsWith('data:image/') || (logoVal.startsWith('https://') && !logoVal.includes('localhost') && !logoVal.includes('127.0.0.1')))) {
         logoEl.src = logoVal;
         logoEl.style.display = 'block';
       }
