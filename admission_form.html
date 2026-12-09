@@ -15,6 +15,11 @@
     form { padding: 18px 20px 26px; }
     .sec { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
     .sec-title { font-size: 15px; font-weight: 900; color: #0369a1; margin: 0 0 12px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; }
+     rgba(255,255,255,0.9); box-shadow: 0 4px 14px rgba(0,0,0,0.25); display: none; }
+    .header-text { text-align: center; }
+    .school-address { font-size: 13px; color: #e0f2fe; font-weight: 600; margin: 3px 0 6px; display: none; }
+    .school-codes { display: none; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+    .code-chip { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); color: #ffffff; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 800; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 11px; }
     .field { display: flex; flex-direction: column; }
     .field.full { grid-column: 1 / -1; }
@@ -37,12 +42,19 @@
 </head>
 <body>
   <div class="container">
-    <div class="header">
-  <h1 id="schoolTitleHeading">School Name</h1>
-  <div style="font-size:16px; font-weight:800; margin:4px 0 6px; letter-spacing:0.5px;">Admission Forms</div>
-  <p>कृपया सभी जानकारी सही भरें और आवश्यक दस्तावेज़ों की साफ फोटो अपलोड करें</p>
-  <div id="modeBadge" class="mode-pill">⏳ कनेक्शन जाँचा जा रहा है...</div>
-</div>
+   <div class="header">
+      <div class="header-top">
+        <img id="schoolLogoImg" class="school-logo" alt="School Logo" />
+        <div class="header-text">
+          <h1 id="schoolTitleHeading">School Name</h1>
+          <div id="schoolAddressLine" class="school-address"></div>
+          <div id="schoolCodesRow" class="school-codes"></div>
+        </div>
+      </div>
+      <div class="form-subtitle">Admission Forms</div>
+      <p>कृपया सभी जानकारी सही भरें और आवश्यक दस्तावेज़ों की साफ फोटो अपलोड करें</p>
+      <div id="modeBadge" class="mode-pill">⏳ कनेक्शन जाँचा जा रहा है...</div>
+    </div>
 
     <div id="configErrorBox" class="alert" style="margin:16px;"></div>
 
@@ -306,24 +318,26 @@
 
   <script>
     const uploadedDocs = {};
-    let formCfg = { mode: '', fb: '', sid: '', school: 'School Admission Portal' };
+    let formCfg = { mode: '', fb: '', sid: '', school: 'School Admission Portal', address: '', diseCode: '', schoolCode: '', logo: '' };
 
     function decodeLinkConfig() {
       const qs = new URLSearchParams(location.search);
-      // 1. कैंपस Wi-Fi (LAN) मोड जाँचें
       if (qs.get('mode') === 'lan' || location.pathname.includes('/admission')) {
         if (qs.get('sid')) {
           formCfg = {
             mode: 'lan',
             fb: '',
             sid: qs.get('sid').toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
-            school: qs.get('school') || 'School Campus Admission'
+            school: qs.get('school') || 'School Campus Admission',
+            address: qs.get('ad') || '',
+            diseCode: qs.get('dc') || '',
+            schoolCode: qs.get('sc') || '',
+            logo: ''
           };
           return true;
         }
       }
 
-      // 2. ऑनलाइन (BYO Firebase) हैश कॉन्फ़िग जाँचें
       if (location.hash && location.hash.length > 2) {
         try {
           const b64 = decodeURIComponent(location.hash.slice(1));
@@ -334,7 +348,11 @@
               mode: 'cloud',
               fb: String(parsed.fb).replace(/\/+$/, ''),
               sid: String(parsed.sid).toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
-              school: parsed.sn || 'School Online Admission'
+              school: parsed.sn || 'School Online Admission',
+              address: parsed.ad || '',
+              diseCode: parsed.dc || '',
+              schoolCode: parsed.sc || '',
+              logo: ''
             };
             return true;
           }
@@ -343,9 +361,68 @@
       return false;
     }
 
+    function applySchoolHeaderUI(meta) {
+      if (!meta || typeof meta !== 'object') return;
+      const titleEl = document.getElementById('schoolTitleHeading');
+      const addrEl = document.getElementById('schoolAddressLine');
+      const codesEl = document.getElementById('schoolCodesRow');
+      const logoEl = document.getElementById('schoolLogoImg');
+
+      const nameVal = (meta.name || formCfg.school || '').trim();
+      const addrVal = (meta.address || formCfg.address || '').trim();
+      const diseVal = (meta.diseCode || formCfg.diseCode || '').trim();
+      const scVal = (meta.schoolCode || formCfg.schoolCode || '').trim();
+      const logoVal = (meta.logo || formCfg.logo || '').trim();
+
+      if (nameVal && titleEl) titleEl.textContent = nameVal;
+
+      if (addrEl) {
+        if (addrVal) {
+          addrEl.textContent = '📍 ' + addrVal;
+          addrEl.style.display = 'block';
+        } else {
+          addrEl.style.display = 'none';
+        }
+      }
+
+      if (codesEl) {
+        codesEl.innerHTML = '';
+        if (diseVal) {
+          const c1 = document.createElement('span');
+          c1.className = 'code-chip';
+          c1.textContent = 'DISE Code: ' + diseVal;
+          codesEl.appendChild(c1);
+        }
+        if (scVal) {
+          const c2 = document.createElement('span');
+          c2.className = 'code-chip';
+          c2.textContent = 'School Code: ' + scVal;
+          codesEl.appendChild(c2);
+        }
+        codesEl.style.display = (diseVal || scVal) ? 'flex' : 'none';
+      }
+
+      if (logoEl && logoVal && (logoVal.startsWith('data:image/') || logoVal.startsWith('http'))) {
+        logoEl.src = logoVal;
+        logoEl.style.display = 'block';
+      }
+    }
+
+    async function fetchSchoolHeaderMeta() {
+      try {
+        const url = formCfg.mode === 'lan'
+          ? `${location.origin}/api/admission-meta/${encodeURIComponent(formCfg.sid)}`
+          : `${formCfg.fb}/admission_meta/${encodeURIComponent(formCfg.sid)}.json`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') applySchoolHeaderUI(data);
+        }
+      } catch (e) {}
+    }
+
     (function initFormPage() {
       const ok = decodeLinkConfig();
-      const titleEl = document.getElementById('schoolTitleHeading');
       const badgeEl = document.getElementById('modeBadge');
       const errEl = document.getElementById('configErrorBox');
 
@@ -357,12 +434,19 @@
         return;
       }
 
-      titleEl.innerText = formCfg.school;
-badgeEl.innerText = formCfg.mode === 'lan'
-  ? '📡 कैंपस Wi-Fi डायरेक्ट लिंक'
-  : '🌐 आधिकारिक ऑनलाइन प्रवेश लिंक';
-    })();
+      applySchoolHeaderUI({
+        name: formCfg.school,
+        address: formCfg.address,
+        diseCode: formCfg.diseCode,
+        schoolCode: formCfg.schoolCode
+      });
 
+      badgeEl.innerText = formCfg.mode === 'lan'
+        ? '📡 कैंपस Wi-Fi डायरेक्ट लिंक'
+        : '🌐 आधिकारिक ऑनलाइन प्रवेश लिंक';
+
+      fetchSchoolHeaderMeta();
+    })();
     function handleDocFile(input, key, maxDim, quality) {
       const file = input.files && input.files[0];
       const stEl = document.getElementById('st_' + key);
